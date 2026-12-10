@@ -357,3 +357,12 @@ def test_arabic_correction_survives_http_headers(client):
     r = client.get("/search", params={"q": "القاهره موول"})
     assert r.status_code == 200
     assert "->" in unquote(r.headers["X-Corrections"])
+
+
+def test_planet_build_removes_earlier_test_regions(tmp_path):
+    from builder.planet import drop_test_regions
+    for name in ("europe", "monaco"):
+        (tmp_path / f"{name}.sqlite").write_bytes(b"")
+        (tmp_path / f"{name}.source-md5").write_text("x")
+    drop_test_regions(tmp_path, {"europe", "asia"})
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["europe.source-md5", "europe.sqlite"]

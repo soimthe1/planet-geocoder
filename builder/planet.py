@@ -261,8 +261,20 @@ def main() -> int:
     if failed:
         log.error("failed: %s. Run again to retry them; finished shards are kept.", ", ".join(failed))
         return 1
+    if args.regions.strip() == "planet":
+        drop_test_regions(args.data / "shards", set(urls))
     log.info("all regions built")
     return 0
+
+
+def drop_test_regions(shards: Path, planet: set[str]) -> None:
+    """After a complete planet build, remove shards of smaller regions built earlier as a test:
+    their continent now covers them, and left in place they would answer every query twice."""
+    for shard in shards.glob("*.sqlite"):
+        if shard.stem not in planet:
+            log.info("[%s] covered by the planet build; removing the earlier test shard", shard.stem)
+            shard.unlink()
+            shard.with_suffix(".source-md5").unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

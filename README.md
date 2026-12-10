@@ -27,27 +27,47 @@ In English and Arabic. Offline. No PostgreSQL, no API keys, no per-request bill.
 
 ## ⚡ Quick start
 
+You need [Docker](https://docs.docker.com/get-docker/) with Compose v2. Then pick how much of the
+world you want:
+
+| | What it builds | Download | Disk | Time to first search |
+|---|---|---|---|---|
+| 🧪 **Try it** | One small country | under 1 GB | a few GB | **minutes** |
+| 🗺️ **A country or continent** | Your choice of regions | 1 to 36 GB | 2 to 10× the download | an hour to several hours |
+| 🌍 **The whole planet** | Every region on Earth | **91 GB** | **about 330 GB to 1.3 TB** | **a day or more** (16 GB RAM) |
+
+### 1. Try it on one country first (recommended)
+
 ```bash
 git clone https://github.com/soimthe1/planet-geocoder.git
 cd planet-geocoder
-docker compose up -d
+REGIONS=monaco docker compose up -d          # PowerShell: $env:REGIONS="monaco"; docker compose up -d
 ```
 
-That's it. Open **<http://localhost:8080>**.
+Open **<http://localhost:8080>** and search. Monaco builds in seconds; for something with more to
+explore try `REGIONS=egypt` (about 25 minutes) or any [Geofabrik](https://download.geofabrik.de/)
+region id, such as `REGIONS=france,germany`.
 
-The builder downloads OpenStreetMap for the **entire planet** from Geofabrik, region by region, and
-the console answers searches as soon as the first region is ready, while the rest keep building.
-Run the same command again later and only the regions that changed are rebuilt.
+### 2. Go for the whole planet
 
-> [!TIP]
-> Want to see it work in a minute first? Build one small country:
-> `REGIONS=monaco docker compose up -d` (PowerShell: `$env:REGIONS="monaco"; docker compose up -d`).
+Happy with it? Check your machine has room, then build everything:
 
-> [!IMPORTANT]
-> **The planet is big.** A 91 GB download and roughly 330 GB to 1.3 TB of disk once built (address-dense
-> countries take more), 16 GB of RAM, and a day or more of build time.
-> `docker compose run --rm builder planet --check` prints the estimate for your machine before
-> anything is downloaded.
+```bash
+docker compose run --rm builder planet --regions planet --check   # download size, disk needed, disk free
+docker compose run --rm builder planet --regions planet           # builds the planet
+```
+
+The console keeps answering while it builds and shows progress for every region; each continent
+becomes searchable the moment it is done, smallest first. Your test country is removed once the
+planet is complete, so nothing shows up twice. Interrupted? Run it again: downloads resume and
+finished regions are kept.
+
+> [!NOTE]
+> Want the planet straight away? `docker compose up -d` with no `REGIONS` builds the planet from
+> the start.
+
+**Keeping it fresh:** run `docker compose run --rm builder` again whenever you like (monthly is
+plenty). Only regions whose source changed are downloaded and rebuilt.
 
 <br>
 
