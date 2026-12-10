@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- A map that uses a local Planet Geocoder: search a place, click anywhere for its address.
+     Open this file in a browser while the service runs on http://localhost:8080.
+     Map tiles come from openstreetmap.org (fine for trying it; see its tile usage policy). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet Geocoder map example</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body, #map { height: 100%; margin: 0; }
+  form { position: absolute; top: 12px; left: 56px; z-index: 1000; display: flex; gap: 6px; }
+  input { width: 280px; padding: 8px; font: 15px system-ui, sans-serif; }
+  button { padding: 8px 14px; font: 15px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<form id="f"><input id="q" dir="auto" placeholder="Cairo Tower · برج القاهرة" aria-label="Place">
+  <button>Search</button></form>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const API = "http://localhost:8080";
+const map = L.map("map").setView([30.0444, 31.2357], 12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("q").value;
+  const hits = await (await fetch(`${API}/search?` + new URLSearchParams({ q, limit: 5 }))).json();
+  layer.clearLayers();
+  hits.forEach(h => L.marker([h.lat, h.lon]).bindPopup(h.display_name).addTo(layer));
+  if (hits.length) map.setView([hits[0].lat, hits[0].lon], 16);
+};
+
+map.on("click", async (e) => {
+  const r = await fetch(`${API}/reverse?lat=${e.latlng.lat}&lon=${e.latlng.lng}`);
+  const text = r.ok ? (await r.json()).display_name : "No address here";
+  L.popup().setLatLng(e.latlng).setContent(text).openOn(map);
+});
+</script>
+</body>
+</html>

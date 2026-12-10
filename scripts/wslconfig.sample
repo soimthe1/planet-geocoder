@@ -1,0 +1,24 @@
+# Copy to %USERPROFILE%\.wslconfig, then run: wsl --shutdown
+#
+# Docker Desktop runs the Linux VM under WSL2, which by default takes about
+# half the host's RAM and gives it back reluctantly. For a regional build the
+# defaults are fine. For a continent or planet build they are the most common
+# cause of a failure many hours in, because the node location index and the
+# vocabulary pass are both memory-hungry.
+#
+# Set memory to roughly 70% of physical RAM, leaving Windows enough to stay
+# responsive. Swap covers the peaks so a spike stalls rather than dies.
+
+[wsl2]
+memory=24GB
+processors=8
+swap=32GB
+
+# Reclaim freed memory back to Windows instead of holding it for the VM's
+# lifetime. Worth having when a build runs overnight next to other work.
+autoMemoryReclaim=gradual
+
+# The virtual disk only ever grows. sparseVhd lets it shrink again after a
+# planet build, which otherwise leaves tens of gigabytes stranded on C:.
+[experimental]
+sparseVhd=true

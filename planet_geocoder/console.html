@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}}</title>
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<style>
+  :root {
+    --ink:       #10243a;
+    --ink-soft:  #4a6076;
+    --paper:     #f2efe6;
+    --paper-lit: #fbfaf6;
+    --rule:      #c9c2b1;
+    --signal:    #b4601a;
+    --sea:       #1d5b7e;
+    {{css_vars}}
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    /* Graticule: the one decorative move, and it is the subject matter. */
+    background-image:
+      linear-gradient(to right, rgba(16,36,58,.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16,36,58,.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 26px; }
+  h1 { font-size: 1.5rem; font-weight: 620; margin: 0 0 4px; letter-spacing: -.01em;
+       display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 30px; height: 30px; }
+  h1 small { font-size: .95rem; font-weight: 400; color: var(--ink-soft); }
+  .provenance {
+    font: 12.5px/1.6 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--ink-soft);
+  }
+  .provenance b { color: var(--ink); font-weight: 600; }
+
+  .cols { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; gap: 24px; } }
+
+  fieldset { border: none; border-top: 1px solid var(--rule); margin: 0 0 22px; padding: 14px 0 0; }
+  fieldset:first-of-type { border-top: none; padding-top: 0; }
+  legend { display: none; }
+  h2 { font-size: .95rem; font-weight: 620; margin: 0 0 12px; }
+
+  label { display: block; font-size: 12.5px; color: var(--ink-soft); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; padding: 8px 10px; background: var(--paper-lit);
+    border: 1px solid var(--rule); border-radius: 2px; color: var(--ink);
+    font: inherit;
+  }
+  input[inputmode="decimal"], .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  input:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--signal); outline-offset: 1px; border-color: var(--signal);
+  }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  button {
+    margin-top: 14px; width: 100%; padding: 9px 14px;
+    background: var(--ink); color: var(--paper-lit);
+    border: none; border-radius: 2px; font: inherit; font-weight: 560; cursor: pointer;
+  }
+  button:hover { background: var(--sea); }
+  button[disabled] { background: var(--ink-soft); cursor: progress; }
+
+  .results { min-height: 200px; }
+  .hint { color: var(--ink-soft); font-size: 13.5px; }
+
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: hit; }
+  li { border-top: 1px solid var(--rule); padding: 13px 0 13px 30px; position: relative; }
+  li:first-child { border-top: 2px solid var(--ink); }
+  /* Numbering is meaningful here: these are ranked, best first. */
+  li::before {
+    counter-increment: hit; content: counter(hit);
+    position: absolute; left: 0; top: 14px;
+    font: 600 12px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--signal);
+  }
+  .display { font-weight: 560; }
+  /* dir=auto lets the browser lay Arabic names out right-to-left on their own,
+     including the mixed Arabic/Latin rows that bilingual data produces. */
+  .display[dir="auto"]:lang(ar) { font-size: 1.05rem; }
+  .badges { margin: 0 0 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border: 1px solid var(--signal);
+    color: var(--signal); border-radius: 2px;
+    font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  }
+  .badge.script { border-color: var(--sea); color: var(--sea); }
+  .facts {
+    margin-top: 3px;
+    font: 12.5px/1.65 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--ink-soft); word-break: break-word;
+  }
+  .facts b { color: var(--sea); font-weight: 600; }
+  .empty, .failure { padding: 16px 0; border-top: 2px solid var(--ink); }
+  .failure { color: var(--signal); }
+  pre {
+    margin: 20px 0 0; padding: 12px; max-height: 320px; overflow: auto;
+    background: var(--paper-lit); border: 1px solid var(--rule);
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+  .build { margin: 0 0 22px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper-lit); }
+  .build[hidden] { display: none; }
+  .build h2 { margin-bottom: 6px; }
+  .build table { width: 100%; border-collapse: collapse; font: 12.5px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .build td { padding: 0 12px 0 0; }
+  .build .bar { height: 6px; background: var(--rule); min-width: 120px; }
+  .build .bar i { display: block; height: 100%; background: var(--sea); }
+  .state-failed { color: var(--signal); font-weight: 600; }
+  .settings { margin-top: 36px; border-top: 2px solid var(--ink); padding-top: 14px; }
+  .settings .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .settings .buttons { display: flex; gap: 10px; }
+  .settings .buttons button { width: auto; }
+  .settings .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .settings .check input { width: auto; }
+  #s-result { margin-top: 10px; font-size: 13px; }
+  @media (prefers-reduced-motion: no-preference) { .build .bar i { transition: width .6s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><img src="/brand/logo.svg" alt=""> {{name}} <small>{{tagline}}</small></h1>
+    <p class="provenance" id="provenance">Reading loaded data&hellip;</p>
+  </header>
+
+  <section class="build" id="build" hidden aria-live="polite">
+    <h2 id="build-title">Building map data</h2>
+    <p class="hint" id="build-note"></p>
+    <table><tbody id="build-rows"></tbody></table>
+  </section>
+
+  <div class="cols">
+    <div>
+      <fieldset>
+        <legend>Find a place by name</legend>
+        <h2>Find a place by name</h2>
+        <label for="q">Place, address or landmark</label>
+        <input id="q" dir="auto" placeholder="Tahrir Street &middot; شارع التحرير" autocomplete="off">
+        <div class="pair">
+          <div>
+            <label for="cc">Country codes</label>
+            <input id="cc" class="mono" placeholder="eg,fr" autocomplete="off">
+          </div>
+          <div>
+            <label for="limit">Results</label>
+            <input id="limit" type="number" value="10" min="1" max="50">
+          </div>
+        </div>
+        <label for="lang">Output language</label>
+        <select id="lang">
+          <option value="">Match the query</option>
+          <option value="en">English / Latin</option>
+          <option value="ar">العربية</option>
+        </select>
+        <button id="go-search">Search</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Find an address by coordinate</legend>
+        <h2>Find an address by coordinate</h2>
+        <div class="pair">
+          <div>
+            <label for="lat">Latitude</label>
+            <input id="lat" inputmode="decimal" value="48.8584" autocomplete="off">
+          </div>
+          <div>
+            <label for="lon">Longitude</label>
+            <input id="lon" inputmode="decimal" value="2.2945" autocomplete="off">
+          </div>
+        </div>
+        <label for="rlang">Output language</label>
+        <select id="rlang">
+          <option value="">English / Latin</option>
+          <option value="ar">العربية</option>
+        </select>
+        <label for="zoom">Detail</label>
+        <select id="zoom">
+          <option value="20">Building</option>
+          <option value="18" selected>Street</option>
+          <option value="16">Neighbourhood</option>
+          <option value="13">City</option>
+          <option value="8">State or province</option>
+          <option value="3">Country</option>
+        </select>
+        <button id="go-reverse">Look up address</button>
+      </fieldset>
+    </div>
+
+    <div class="results" id="results">
+      <p class="hint">Run a query to see results. Type in English or Arabic &mdash;
+        misspellings are corrected against the loaded data, and a query in one
+        script will still reach a place tagged only in the other. Every request
+        here is a plain GET against <span class="mono">/search</span> or
+        <span class="mono">/reverse</span>; the full contract is at
+        <a href="/docs">/docs</a>.</p>
+    </div>
+  </div>
+
+  <details class="settings" id="settings">
+    <summary>Settings: query rewriting by a language model (optional)</summary>
+    <p class="hint">When a search finds nothing, a model you run (Ollama, or any OpenAI-compatible
+      server) can restate the query, which is then searched again. Changes apply at once and are
+      kept in the data volume. The admin token is in <span class="mono">/data/admin-token</span>:
+      <span class="mono">docker compose exec geocoder cat /data/admin-token</span></p>
+    <label for="s-token">Admin token</label>
+    <div class="row">
+      <input id="s-token" type="password" autocomplete="off">
+      <div class="buttons"><button id="s-unlock" type="button">Unlock</button></div>
+    </div>
+    <form id="s-form" hidden>
+      <div class="row">
+        <div>
+          <label for="s-provider">Server type</label>
+          <select id="s-provider">
+            <option value="ollama">Ollama</option>
+            <option value="openai">OpenAI-compatible (OpenAI, vLLM, LM Studio)</option>
+          </select>
+        </div>
+        <div>
+          <label for="s-timeout">Timeout, seconds</label>
+          <input id="s-timeout" type="number" min="1" max="60" step="1">
+        </div>
+      </div>
+      <label for="s-url">Server address</label>
+      <input id="s-url" class="mono" placeholder="http://localhost:11434" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="s-model">Model</label>
+          <input id="s-model" class="mono" autocomplete="off">
+        </div>
+        <div>
+          <label for="s-key">API key (OpenAI-compatible only)</label>
+          <input id="s-key" type="password" autocomplete="off">
+        </div>
+      </div>
+      <label class="check"><input id="s-enabled" type="checkbox"> Use it for searches that find nothing</label>
+      <div class="buttons">
+        <button id="s-test" type="button">Test connection</button>
+        <button id="s-save" type="submit">Save</button>
+      </div>
+    </form>
+    <p id="s-result" role="status"></p>
+  </details>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const results = $("results");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function bytes(n) { return n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : (n / 1e6).toFixed(0) + " MB"; }
+
+function showBuild(d) {
+  const b = d.build;
+  const box = $("build");
+  if (!b || (b.state === "done" && d.ready)) { box.hidden = true; return false; }
+  box.hidden = false;
+  const regions = Object.entries(b.regions || {});
+  const done = regions.filter(([, r]) => r.state === "done").length;
+  $("build-title").textContent = b.state === "running"
+    ? `Building map data: ${done} of ${regions.length} regions ready`
+    : b.state === "failed" ? "Some regions failed to build" : "Map data built";
+  $("build-note").textContent = d.ready
+    ? "Finished regions are searchable now; the rest appear as they complete."
+    : "Search starts working as soon as the first region is ready. This page updates by itself.";
+  $("build-rows").innerHTML = regions.map(([name, r]) => {
+    const pct = r.total ? Math.round(100 * r.bytes / r.total) : 0;
+    const detail = r.state === "downloading" && r.total
+      ? `<div class="bar"><i style="width:${pct}%"></i></div>`
+      : esc(r.state === "failed" ? r.error || "" : r.note || (r.size ? bytes(r.size) : ""));
+    const label = r.state === "downloading" && r.total ? `downloading ${bytes(r.bytes)} of ${bytes(r.total)}` : r.state;
+    return `<tr><td>${esc(name)}</td><td class="state-${esc(r.state)}">${esc(label)}</td><td>${detail}</td></tr>`;
+  }).join("");
+  return b.state === "running";
+}
+
+async function loadStatus() {
+  let again = false;
+  try {
+    const r = await fetch("/status");
+    const d = await r.json();
+    again = showBuild(d);
+    const m = d.data || {};
+    $("provenance").innerHTML =
+      `source <b>${esc(m.source_file || "unknown")}</b> &middot; ` +
+      `OSM data <b>${esc((m.osm_data_timestamp || "").slice(0, 10) || "n/a")}</b> &middot; ` +
+      `built <b>${esc((m.built_at || "").slice(0, 10))}</b> &middot; ` +
+      `<b>${Number(m.place_count || 0).toLocaleString()}</b> places, ` +
+      `<b>${Number(m.boundary_count || 0).toLocaleString()}</b> boundaries` +
+      (m.shards ? ` &middot; <b>${esc(m.shards)}</b> shards` : "") +
+      ` &middot; fuzzy <b>${esc(m.fuzzy || "?")}</b>`;
+  } catch {
+    $("provenance").textContent = "Status unavailable. The service may still be starting.";
+    again = true;
+  }
+  if (again) setTimeout(loadStatus, 5000);
+}
+
+function render(places, elapsed, notes) {
+  if (!places.length) {
+    results.innerHTML = `<p class="empty">No match in the loaded extract. Try a broader
+      term, or check that the region you want is covered by the current data file.</p>`;
+    return;
+  }
+  const badges = (notes || []).map(n =>
+    `<span class="badge${n.kind === "script" ? " script" : ""}">${esc(n.text)}</span>`
+  ).join("");
+  const items = places.map(p => {
+    const bits = [
+      `<b>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</b>`,
+      `${esc(p.class)}=${esc(p.type)}`,
+      `rank ${p.rank_address}`,
+      `${esc(p.osm_type)}/${p.osm_id}`,
+    ];
+    if (p.distance_m !== undefined) bits.push(`${p.distance_m} m away`);
+    if (p.fuzzy) bits.push("spelling corrected");
+    if (p.cross_script) bits.push("matched across scripts");
+    if (p.shard) bits.push(`shard ${esc(p.shard)}`);
+    return `<li><div class="display" dir="auto">${esc(p.display_name || p.name || "unnamed")}</div>
+      <div class="facts" dir="auto">${bits.join(" &middot; ")}</div></li>`;
+  }).join("");
+  results.innerHTML = `${badges ? `<p class="badges">${badges}</p>` : ""}<ol>${items}</ol>
+    <details><summary>Raw response &middot; ${elapsed} ms</summary>
+    <pre>${esc(JSON.stringify(places, null, 2))}</pre></details>`;
+}
+
+async function run(url, button) {
+  button.disabled = true;
+  const started = performance.now();
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    const elapsed = Math.round(performance.now() - started);
+    if (!r.ok) {
+      results.innerHTML = `<p class="failure">${esc(d.error || d.detail || r.statusText)}</p>`;
+      return;
+    }
+    const notes = [];
+    const corrections = decodeURIComponent(r.headers.get("X-Corrections") || "");
+    if (corrections) notes.push({ text: `read as: ${corrections.replace(/->/g, " \u2192 ")}` });
+    if (r.headers.get("X-Cross-Script")) notes.push({ kind: "script", text: "matched across Arabic and Latin" });
+    if (r.headers.get("X-Query-Source") === "llm") notes.push({ text: "query restated by local model" });
+    render(Array.isArray(d) ? d : (d.place_id ? [d] : []), elapsed, notes);
+  } catch (e) {
+    results.innerHTML = `<p class="failure">Request failed: ${esc(e.message)}.
+      Check that the service is reachable from this browser.</p>`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("go-search").onclick = () => {
+  const p = new URLSearchParams({ q: $("q").value, limit: $("limit").value });
+  if ($("cc").value.trim()) p.set("countrycodes", $("cc").value.trim());
+  if ($("lang").value) p.set("lang", $("lang").value);
+  run("/search?" + p, $("go-search"));
+};
+$("go-reverse").onclick = () => {
+  const p = new URLSearchParams({
+    lat: $("lat").value, lon: $("lon").value, zoom: $("zoom").value });
+  if ($("rlang").value) p.set("lang", $("rlang").value);
+  run("/reverse?" + p, $("go-reverse"));
+};
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") $("go-search").click(); });
+
+// -- settings ----------------------------------------------------------------
+const token = () => $("s-token").value.trim();
+async function admin(method, path, body) {
+  const r = await fetch(path, { method, headers: { "X-Admin-Token": token(), "Content-Type": "application/json" },
+                                body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || r.statusText);
+  return d;
+}
+function formValues() {
+  return { provider: $("s-provider").value, base_url: $("s-url").value.trim(), model: $("s-model").value.trim(),
+           timeout_seconds: Number($("s-timeout").value) || 4, enabled: $("s-enabled").checked,
+           api_key: $("s-key").value };
+}
+function fill(v) {
+  $("s-provider").value = v.provider; $("s-url").value = v.base_url; $("s-model").value = v.model;
+  $("s-timeout").value = v.timeout_seconds; $("s-enabled").checked = v.enabled; $("s-key").value = "";
+  $("s-key").placeholder = v.has_api_key ? "stored; leave empty to keep" : "";
+}
+$("s-unlock").onclick = async () => {
+  try {
+    fill(await admin("GET", "/admin/settings"));
+    sessionStorage.setItem("admin-token", token());
+    $("s-form").hidden = false; $("s-result").textContent = "";
+  } catch (e) { $("s-form").hidden = true; $("s-result").textContent = `Not unlocked: ${e.message}`; }
+};
+$("s-test").onclick = async () => {
+  $("s-result").textContent = "Testing…";
+  try {
+    const d = await admin("POST", "/admin/settings/test", formValues());
+    $("s-result").textContent = d.ok ? `Connected. Model ${d.model} is available.`
+      : d.error ? `Failed: ${d.error}` : `Connected, but model ${d.model} is not on that server.`;
+  } catch (e) { $("s-result").textContent = `Failed: ${e.message}`; }
+};
+$("s-form").onsubmit = async (e) => {
+  e.preventDefault();
+  try { fill(await admin("PUT", "/admin/settings", formValues())); $("s-result").textContent = "Saved. In use now."; }
+  catch (err) { $("s-result").textContent = `Not saved: ${err.message}`; }
+};
+if (sessionStorage.getItem("admin-token")) $("s-token").value = sessionStorage.getItem("admin-token");
+
+// Links such as /?q=Cairo or /?lat=48.85&lon=2.29 run the query on open.
+const params = new URLSearchParams(location.search);
+if (params.has("settings")) $("settings").open = true;
+if (params.get("q")) { $("q").value = params.get("q"); $("go-search").click(); }
+else if (params.get("lat") && params.get("lon")) {
+  $("lat").value = params.get("lat"); $("lon").value = params.get("lon"); $("go-reverse").click();
+}
+
+loadStatus();
+</script>
+</body>
+</html>

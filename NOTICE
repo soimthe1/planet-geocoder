@@ -1,0 +1,24 @@
+Planet Geocoder
+Copyright 2026 soimthe1 and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Map data
+  The databases this software builds are derived from OpenStreetMap data,
+  (c) OpenStreetMap contributors, available under the Open Database Licence 1.0
+  (https://opendatacommons.org/licenses/odbl/). The service adds this attribution
+  to every response; keep it visible wherever results are shown. A database you
+  build and share is a derivative database under the ODbL.
+
+  Extracts are downloaded from Geofabrik GmbH (https://download.geofabrik.de/).
+
+Bundled artwork
+  The logo and favicon in branding/brand.example/ are original work for this
+  project, under the same Apache-2.0 licence. The console uses the system's own
+  fonts; no fonts or icon sets are bundled.
+
+Third-party software
+  Installed at image build time, not redistributed in this repository: FastAPI (MIT),
+  Uvicorn (BSD-3-Clause), pyosmium (BSD-2-Clause), Shapely (BSD-3-Clause),
+  PyYAML (MIT), Pydantic (MIT), osmium-tool (GPL-3.0, Debian package, invoked as a
+  separate program).

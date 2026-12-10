@@ -1,0 +1,52 @@
+# planet-geocoder - production deployment
+#
+# Deployment folder:
+#   planet-geocoder/
+#     docker-compose.prod.yaml
+#     FIRST_DEPLOYMENT.md              one-time setup on a new target
+#     .env.prod                        from .env.prod.example (secrets only: GEOCODER_RELOAD_TOKEN, LLM_API_KEY)
+#     planet-geocoder-<timestamp>.tar      image, with the geocoding database baked in
+#     config/config.yaml               all settings (server, optional ai: profiles)
+#     config/local/*.yaml              your own values, merged over config.yaml (optional)
+#
+# Build host:   .\scripts\dev.ps1 build          -> dist\planet-geocoder-<timestamp>.tar
+#               copy docker-compose.prod.yaml, .env.prod.example, config/, FIRST_DEPLOYMENT.md and the .tar
+# New target:   follow FIRST_DEPLOYMENT.md once
+# Install:      docker load -i planet-geocoder-<timestamp>.tar
+# Start:        docker compose -f docker-compose.prod.yaml --env-file .env.prod up -d
+# Check:        docker compose -f docker-compose.prod.yaml ps   (UI: http://<host>:8080)
+# Logs:         docker compose -f docker-compose.prod.yaml logs -f
+# Upgrade:      docker load the new tar, then the Start command again
+# Stop:         docker compose -f docker-compose.prod.yaml down
+#
+# The database is inside the image (/app/data/geocode.sqlite), so there is no
+# data folder to mount. This file is for a single-region build (e.g. one country
+# states); a planet/continent build ships as shard files and is started with
+# the docker run command that scripts\Build-Planet.ps1 prints.
+
+name: planet-geocoder
+
+services:
+  geocoder:
+    image: planet-geocoder:latest
+    container_name: planet-geocoder
+    restart: unless-stopped
+    env_file:
+      - .env.prod                      # secrets only
+    volumes:
+      # Read-only. Edit config/*.yaml and restart the container; no rebuild needed.
+      - ./config:/app/config:ro
+    ports:
+      # host:container - change the left number to move the service.
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          # ~1 GB is enough for a single region (e.g. one country). Raise this
+          # if you ever serve a continent (2-4g) or planet (4-8g) build.
+          memory: 2g

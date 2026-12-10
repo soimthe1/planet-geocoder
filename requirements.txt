@@ -1,0 +1,6 @@
+# Pinned so an air-gapped rebuild produces the same image as the one you tested.
+# Refresh with: pip download -r requirements.txt -d wheelhouse
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+osmium==4.3.1
+shapely==2.1.2

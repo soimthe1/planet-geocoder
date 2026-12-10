@@ -1,0 +1,33 @@
+# planet-geocoder settings. Everything except secrets lives here; secrets (GEOCODER_RELOAD_TOKEN,
+# LLM_API_KEY) are in .env. Every *.yaml in config/local/ (git-ignored) is merged over this file,
+# in name order, so a deployment keeps its own values there without editing this file.
+# The image carries a copy of this folder; compose mounts the deployment's config/ over it.
+
+server:
+  # Database file, shard directory, or comma-separated list of .sqlite files.
+  # Empty: the first found of /shards, /data/shards, /data/geocode.sqlite,
+  # /app/data/geocode.sqlite (the last is the copy baked into the image).
+  database: ""
+  host: 0.0.0.0
+  port: 8080                          # port inside the container; the published port is in the compose file
+  workers: 4                          # uvicorn worker processes
+  log_level: INFO
+  max_limit: 50                       # upper bound on `limit` for /search
+  # Web pages on other origins allowed to call the read-only API (GET) from a browser.
+  # ["*"] = any page; [] = same origin only; or a list such as ["https://maps.example.org"].
+  # Admin endpoints are never opened to other origins.
+  cors_origins: ["*"]
+
+ai:
+  # Optional query rewriting (/search?llm=1): runs only when the exact and fuzzy passes find
+  # nothing; its output is searched again and every failure falls back silently. Off by default.
+  # Can also be set in the console (Settings), which stores its values in the data volume.
+  rewrite:
+    provider: ollama                  # ollama | openai (OpenAI, vLLM, any OpenAI-compatible server)
+    enabled: false
+    base_url: http://localhost:11434
+    model: llama3.1:8b
+    suppress_thinking: true
+    timeout_seconds: 4                # geocoding answers in milliseconds; a slow model is skipped
+    # For provider openai: base_url ends in /v1; for an endpoint that needs a key, add
+    # api_key_env: LLM_API_KEY and put the key in .env.

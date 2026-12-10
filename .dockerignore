@@ -1,0 +1,17 @@
+# Allow-list: the build context holds only what the Dockerfiles copy. Everything
+# else (.venv, data/*.osm.pbf, dist/, *.tar, every .env*) stays out.
+*
+!requirements.txt
+!wheelhouse/
+!planet_geocoder/
+!builder/
+!tests/
+!config/
+!branding/
+!entrypoint.sh
+# Dockerfile.bundled bakes the built database into the image.
+!data/geocode.sqlite
+
+**/__pycache__
+**/*.py[cod]
+**/.env*

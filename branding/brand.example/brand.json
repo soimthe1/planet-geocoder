@@ -1,0 +1,13 @@
+{
+  "name": "Planet Geocoder",
+  "tagline": "Self-hosted geocoding for the whole planet",
+  "colors": {
+    "ink": "#10243a",
+    "ink_soft": "#4a6076",
+    "paper": "#f2efe6",
+    "paper_lit": "#fbfaf6",
+    "rule": "#c9c2b1",
+    "signal": "#b4601a",
+    "sea": "#1d5b7e"
+  }
+}

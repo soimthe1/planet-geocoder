@@ -1,0 +1,58 @@
+# planet-geocoder: one command, whole planet.
+#
+#   docker compose up -d          build the image, start the service, start building the data
+#   open http://localhost:8080    console (search, reverse, build progress, settings); API docs at /docs
+#
+# The builder downloads OpenStreetMap data from Geofabrik, one region at a time, and builds a
+# SQLite shard per region into the `geodata` volume. The service is up from the first second and
+# serves each region as soon as its shard is finished. Run the builder again to update:
+#
+#   docker compose run --rm builder
+#
+# Environment (shell or a .env file next to this one), all optional:
+#   REGIONS   planet (default) or Geofabrik region ids, e.g. REGIONS=monaco or REGIONS=egypt,france
+#   JOBS      regions built at once (default 1; each continent wants 8-16 GB RAM)
+#   PORT      published port (default 8080)
+#   GEOCODER_RELOAD_TOKEN, LLM_API_KEY   see .env.example
+
+name: planet-geocoder
+
+x-image: &image
+  build: .
+  image: planet-geocoder:local
+
+services:
+  geocoder:
+    <<: *image
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - geodata:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  builder:
+    <<: *image
+    command: ["planet"]
+    restart: "no"
+    environment:
+      REGIONS: ${REGIONS:-planet}
+      JOBS: ${JOBS:-1}
+      SQLITE_TMPDIR: /data/tmp           # VACUUM copies the database: on the volume, not in RAM
+    volumes:
+      - geodata:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  geodata:

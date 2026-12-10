@@ -1,0 +1,49 @@
+# Python and tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+wheelhouse/
+logs/
+*.log
+.idea/
+.vscode/
+.DS_Store
+*.tar
+*.tar.gz
+
+# Secrets: only the templates are committed
+.env
+.env.*
+*.env
+!*.example
+*.pem
+*.key
+*.pfx
+
+# Private, in-house face (never published)
+config/local/
+branding/brand.local/
+docs/local/
+docker-compose.override.yaml
+
+# AI and handover notes
+CLAUDE.md
+AGENTS.md
+.claude/
+HANDOVER*.md
+handover*
+
+# Data: OSM extracts and built databases
+data/*
+!data/.gitkeep
+*.osm.pbf
+*.sqlite
+*.sqlite-journal
+*.partial

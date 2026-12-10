@@ -1,0 +1,32 @@
+# Bakes a prebuilt geocoding database into the image so the running container
+# needs no volume, no network and no second artefact. This is the image you
+# `docker save` and carry across the air gap.
+#
+#   docker build -t planet-geocoder:1.0 .
+#   docker build -f Dockerfile.bundled -t planet-geocoder:2026Q3 .
+#
+ARG BASE_IMAGE=planet-geocoder:1.0
+FROM ${BASE_IMAGE}
+
+ARG DB_PATH=data/geocode.sqlite
+ARG DATA_LABEL=unknown
+
+USER root
+COPY --chown=geocoder:geocoder ${DB_PATH} /app/data/geocode.sqlite
+USER geocoder
+
+LABEL org.opencontainers.image.title="Offline geocoder (data bundled)" \
+      org.opencontainers.image.description="Forward and reverse geocoding over an embedded OpenStreetMap extract" \
+      org.opencontainers.image.licenses="ODbL-1.0 (data)" \
+      geocoder.data.label="${DATA_LABEL}"
+
+# Fail the build rather than ship an image whose data cannot be read.
+RUN python -c "\
+import os, sqlite3; \
+c = sqlite3.connect('file:/app/data/geocode.sqlite?mode=ro', uri=True); \
+m = dict(c.execute('SELECT key, value FROM meta')); \
+n = int(m['place_count']); \
+assert n > 0, 'database contains no places'; \
+print(f\"bundled {n} places from {m['source_file']} (OSM data {m.get('osm_data_timestamp') or 'n/a'})\")"
+
+CMD ["serve"]
